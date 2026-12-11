@@ -1,7 +1,7 @@
 {
   "format": "unimate-pack-index",
   "format_version": 1,
-  "updated": "2026-12-10",
+  "updated": "2026-12-11",
   "store": {
     "name": "Kho cài đặt UNI MATE",
     "url": "https://github.com/U-N-I-MATE/unimate-store"
@@ -3602,7 +3602,7 @@
         "vi": "Skill chính chủ của Vercel: thực hành tốt nhất cho React và Next.js, React Native, hiệu ứng chuyển trang, nguyên tắc thiết kế giao diện web, viết nội dung rõ ràng, và triển khai lên Vercel.",
         "en": "Vercel's official skills: React and Next.js best practices, React Native, view transitions, web interface design guidelines, clear writing, and deploying to Vercel."
       },
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": {
         "name": "Vercel",
         "url": "https://github.com/vercel-labs/agent-skills"
@@ -3614,15 +3614,15 @@
       },
       "tier": "data",
       "verified": true,
-      "updated": "2026-11-21",
+      "updated": "2026-12-11",
       "homepage": "https://github.com/U-N-I-MATE/unimate-store/tree/main/packs/unimate.vercel-skills",
       "source": "https://github.com/vercel-labs/agent-skills",
       "license": "MIT",
       "upstream": {
         "repo": "vercel-labs/agent-skills",
         "ref": "main",
-        "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
-        "synced": "2026-11-21"
+        "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+        "synced": "2026-12-11"
       },
       "provides": {
         "skills": [
@@ -3638,9 +3638,9 @@
         ]
       },
       "download": {
-        "url": "dist/unimate-vercel-skills-1.0.1.zip",
-        "sha256": "d9cc49cbfa352ec3c5b416725ce489ea194bafffd239cbd25a4ac06590d4ca8c",
-        "size": 558728
+        "url": "dist/unimate-vercel-skills-1.0.2.zip",
+        "sha256": "17b4ca80332c7af894ef346d20db754f163382c68a72676d996fdf873969404d",
+        "size": 558783
       }
     },
     {
