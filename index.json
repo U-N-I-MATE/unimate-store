@@ -1,7 +1,7 @@
 {
   "format": "unimate-pack-index",
   "format_version": 1,
-  "updated": "2026-12-17",
+  "updated": "2026-12-18",
   "store": {
     "name": "Kho cài đặt UNI MATE",
     "url": "https://github.com/U-N-I-MATE/unimate-store"
@@ -3159,7 +3159,7 @@
         "vi": "44 skill chính chủ Anthropic cho chủ doanh nghiệp nhỏ: tình hình kinh doanh, dòng tiền, đòi công nợ, trả hoá đơn, quảng cáo, nội dung mạng xã hội, tìm khách, tuyển người, tồn kho, chốt sổ tháng và thuế.",
         "en": "44 official Anthropic skills for small business owners: business pulse, cash flow, invoice chasing, paying bills, ads, social content, finding leads, hiring, inventory, month-end close and taxes."
       },
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": {
         "name": "Anthropic",
         "url": "https://github.com/anthropics/knowledge-work-plugins"
@@ -3171,15 +3171,15 @@
       },
       "tier": "data",
       "verified": true,
-      "updated": "2026-11-13",
+      "updated": "2026-12-18",
       "homepage": "https://github.com/U-N-I-MATE/unimate-store/tree/main/packs/unimate.anthropic-small-business",
       "source": "https://github.com/anthropics/knowledge-work-plugins",
       "license": "Apache-2.0",
       "upstream": {
         "repo": "anthropics/knowledge-work-plugins",
         "ref": "main",
-        "commit": "02717ef04446b6ef5aa4b8af15bb536d79f42ed0",
-        "synced": "2026-11-13"
+        "commit": "8c4d3998a134409430a7596fff7167de6260ed16",
+        "synced": "2026-12-18"
       },
       "provides": {
         "skills": [
@@ -3230,9 +3230,9 @@
         ]
       },
       "download": {
-        "url": "dist/unimate-anthropic-small-business-1.0.1.zip",
-        "sha256": "b8a5d5c88f70d9b6e8059427570afa05bc67ba2a1a3dcbcea73de413dd5ed257",
-        "size": 574468
+        "url": "dist/unimate-anthropic-small-business-1.0.2.zip",
+        "sha256": "9153950ba25c32f6ab66fb2e90ccc37e4fc4cf5e4a25280726b4119090961018",
+        "size": 573579
       }
     },
     {
@@ -3508,7 +3508,7 @@
         "vi": "Skill của REA (Reverse Engineer Anything), repo AI đang nổi nhất GitHub: phân tích app Electron/JavaScript, tệp chạy, firmware và trang web khi không có mã nguồn, so sánh phiên bản, dịch ngược. Cần cài công cụ rea (npm rea-agents).",
         "en": "The REA (Reverse Engineer Anything) skill, GitHub's top trending AI repo: analyse Electron/JavaScript apps, binaries, firmware and web apps without their source, compare versions, decompile. Needs the rea tool (npm rea-agents)."
       },
-      "version": "1.0.35",
+      "version": "1.0.36",
       "author": {
         "name": "morluto",
         "url": "https://github.com/morluto/rea"
@@ -3520,15 +3520,15 @@
       },
       "tier": "data",
       "verified": true,
-      "updated": "2026-12-17",
+      "updated": "2026-12-18",
       "homepage": "https://github.com/U-N-I-MATE/unimate-store/tree/main/packs/unimate.rea",
       "source": "https://github.com/morluto/rea",
       "license": "MIT",
       "upstream": {
         "repo": "morluto/rea",
         "ref": "main",
-        "commit": "4c552f6070fa80aff053c34ff0b1f6c48c967581",
-        "synced": "2026-12-17"
+        "commit": "640776d8a4802ceaeb8b15946ba508cfc5412eb7",
+        "synced": "2026-12-18"
       },
       "provides": {
         "skills": [
@@ -3536,8 +3536,8 @@
         ]
       },
       "download": {
-        "url": "dist/unimate-rea-1.0.35.zip",
-        "sha256": "48819f323de2da8baf6f529ca4811772fd5b9a444cab4bda974c2668ff277f6c",
+        "url": "dist/unimate-rea-1.0.36.zip",
+        "sha256": "1abf048bec03b9f1428f5f3339a3b7319fe6119394605cae1403e1ef1143103c",
         "size": 111455
       }
     },
