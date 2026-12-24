@@ -1,7 +1,7 @@
 {
   "format": "unimate-pack-index",
   "format_version": 1,
-  "updated": "2026-12-22",
+  "updated": "2026-12-24",
   "store": {
     "name": "Kho cài đặt UNI MATE",
     "url": "https://github.com/U-N-I-MATE/unimate-store"
@@ -3863,7 +3863,7 @@
         "vi": "Trọn bộ agency-agents, hơn 280 agent chuyên gia theo 18 nhóm: lập trình, thiết kế, marketing, quảng cáo, bán hàng, tài chính, bảo mật, làm game, bản đồ GIS, chuyên gia ngành. Mỗi agent có tính cách, quy trình và đầu ra rõ ràng. Muốn cài lẻ từng agent thì tìm ở tab Agent.",
         "en": "The full agency-agents set, 280+ expert agents in 18 divisions: engineering, design, marketing, paid media, sales, finance, security, game development, GIS, industry specialists. Each has a personality, process and clear deliverables. To install one at a time, see the Agents tab."
       },
-      "version": "1.0.4",
+      "version": "1.0.5",
       "author": {
         "name": "msitarzewski",
         "url": "https://github.com/msitarzewski/agency-agents"
@@ -3875,15 +3875,15 @@
       },
       "tier": "data",
       "verified": true,
-      "updated": "2026-12-22",
+      "updated": "2026-12-24",
       "homepage": "https://github.com/U-N-I-MATE/unimate-store/tree/main/packs/unimate.agency-agents",
       "source": "https://github.com/msitarzewski/agency-agents",
       "license": "MIT",
       "upstream": {
         "repo": "msitarzewski/agency-agents",
         "ref": "main",
-        "commit": "b279797b8f4427a466657b6e051cc329c1374a5b",
-        "synced": "2026-12-22"
+        "commit": "20fd2f1b9838dca07b0946d2665d101e43c1a465",
+        "synced": "2026-12-24"
       },
       "provides": {
         "agents": [
@@ -4174,9 +4174,9 @@
         ]
       },
       "download": {
-        "url": "dist/unimate-agency-agents-1.0.4.zip",
-        "sha256": "82f3ae3c42d400c274bb92c59989f58bd3348084f75d2f4af1ea3fcef3cd4a03",
-        "size": 1774699
+        "url": "dist/unimate-agency-agents-1.0.5.zip",
+        "sha256": "69fa734736e788db43cee69e35da5234036660a6487019d65ff73fe7494f66dc",
+        "size": 1774741
       }
     },
     {
@@ -9689,7 +9689,7 @@
         "vi": "Hạ tầng tối ưu cho công cụ AI: llms.txt, robots.txt hiểu AI, nội dung tính theo token, Markdown có cấu trúc, tệp khám phá để AI tìm, đọc và hành động trên site.",
         "en": "Expert in AI Engine Optimization infrastructure - implements llms.txt, AI-aware robots.txt, token-budgeted content, structured Markdown availability, and agent discovery files so AI crawlers, citation engines, and browsing agents can find, parse, and act on your site"
       },
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": {
         "name": "msitarzewski",
         "url": "https://github.com/msitarzewski/agency-agents"
@@ -9701,7 +9701,7 @@
       },
       "tier": "data",
       "verified": true,
-      "updated": "2026-10-29",
+      "updated": "2026-12-24",
       "homepage": "https://github.com/U-N-I-MATE/unimate-store/tree/main/packs/unimate.agency.marketing-aeo-foundations",
       "source": "https://github.com/msitarzewski/agency-agents/blob/main/marketing/marketing-aeo-foundations.md",
       "license": "MIT",
@@ -9712,9 +9712,9 @@
         ]
       },
       "download": {
-        "url": "dist/unimate-agency-marketing-aeo-foundations-1.0.0.zip",
-        "sha256": "cededf414a08e65f17fd4825a242566acd486da04b4942f5985b385234111e90",
-        "size": 8425
+        "url": "dist/unimate-agency-marketing-aeo-foundations-1.0.1.zip",
+        "sha256": "5f688ef349f0b7e58ea4981ea23d3362d7eb4e854781eeb9d79ed21bee89dbf5",
+        "size": 8455
       }
     },
     {
