@@ -1,7 +1,7 @@
 {
   "format": "unimate-pack-index",
   "format_version": 1,
-  "updated": "2026-12-28",
+  "updated": "2026-12-30",
   "store": {
     "name": "Kho cài đặt UNI MATE",
     "url": "https://github.com/U-N-I-MATE/unimate-store"
@@ -3508,7 +3508,7 @@
         "vi": "Skill của REA (Reverse Engineer Anything), repo AI đang nổi nhất GitHub: phân tích app Electron/JavaScript, tệp chạy, firmware và trang web khi không có mã nguồn, so sánh phiên bản, dịch ngược. Cần cài công cụ rea (npm rea-agents).",
         "en": "The REA (Reverse Engineer Anything) skill, GitHub's top trending AI repo: analyse Electron/JavaScript apps, binaries, firmware and web apps without their source, compare versions, decompile. Needs the rea tool (npm rea-agents)."
       },
-      "version": "1.0.43",
+      "version": "1.0.44",
       "author": {
         "name": "morluto",
         "url": "https://github.com/morluto/rea"
@@ -3520,15 +3520,15 @@
       },
       "tier": "data",
       "verified": true,
-      "updated": "2026-12-28",
+      "updated": "2026-12-30",
       "homepage": "https://github.com/U-N-I-MATE/unimate-store/tree/main/packs/unimate.rea",
       "source": "https://github.com/morluto/rea",
       "license": "MIT",
       "upstream": {
         "repo": "morluto/rea",
         "ref": "main",
-        "commit": "e6df238a77090b32aee71c16416352aee97007f9",
-        "synced": "2026-12-28"
+        "commit": "6b8a9044bfd15e8337132d3eb4d9d84f24d8f4d2",
+        "synced": "2026-12-30"
       },
       "provides": {
         "skills": [
@@ -3536,9 +3536,9 @@
         ]
       },
       "download": {
-        "url": "dist/unimate-rea-1.0.43.zip",
-        "sha256": "9910556a1ceff9cf72a31d600fb65696b44c83e14fd6f5bfb356f485389a96bb",
-        "size": 106514
+        "url": "dist/unimate-rea-1.0.44.zip",
+        "sha256": "0185040ee494a5c03ea075973120dba89c70b5430326b9b7eb90a3703ca17ba6",
+        "size": 106805
       }
     },
     {
