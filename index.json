@@ -1,7 +1,7 @@
 {
   "format": "unimate-pack-index",
   "format_version": 1,
-  "updated": "2026-12-30",
+  "updated": "2027-01-01",
   "store": {
     "name": "Kho cài đặt UNI MATE",
     "url": "https://github.com/U-N-I-MATE/unimate-store"
@@ -3863,7 +3863,7 @@
         "vi": "Trọn bộ agency-agents, hơn 280 agent chuyên gia theo 18 nhóm: lập trình, thiết kế, marketing, quảng cáo, bán hàng, tài chính, bảo mật, làm game, bản đồ GIS, chuyên gia ngành. Mỗi agent có tính cách, quy trình và đầu ra rõ ràng. Muốn cài lẻ từng agent thì tìm ở tab Agent.",
         "en": "The full agency-agents set, 280+ expert agents in 18 divisions: engineering, design, marketing, paid media, sales, finance, security, game development, GIS, industry specialists. Each has a personality, process and clear deliverables. To install one at a time, see the Agents tab."
       },
-      "version": "1.0.6",
+      "version": "1.0.7",
       "author": {
         "name": "msitarzewski",
         "url": "https://github.com/msitarzewski/agency-agents"
@@ -3875,20 +3875,21 @@
       },
       "tier": "data",
       "verified": true,
-      "updated": "2026-12-28",
+      "updated": "2027-01-01",
       "homepage": "https://github.com/U-N-I-MATE/unimate-store/tree/main/packs/unimate.agency-agents",
       "source": "https://github.com/msitarzewski/agency-agents",
       "license": "MIT",
       "upstream": {
         "repo": "msitarzewski/agency-agents",
         "ref": "main",
-        "commit": "fd23acfd643df79c208da537d94a2ba7afc1fe6a",
-        "synced": "2026-12-28"
+        "commit": "74c8bb7343a5d86dacb5498d866e97fd772104d0",
+        "synced": "2027-01-01"
       },
       "provides": {
         "agents": [
           "agency-engineering-ai-data-remediation-engineer",
           "agency-engineering-ai-engineer",
+          "agency-engineering-ai-skill-protocol-engineer",
           "agency-engineering-api-platform-engineer",
           "agency-engineering-ats-validator-architect",
           "agency-engineering-autonomous-optimization-architect",
@@ -4174,9 +4175,9 @@
         ]
       },
       "download": {
-        "url": "dist/unimate-agency-agents-1.0.6.zip",
-        "sha256": "786ab5af16e27e5f2ccf8e5d3a25d9b49ad6f3f294e207c1ce937037e4f9e1d3",
-        "size": 1774745
+        "url": "dist/unimate-agency-agents-1.0.7.zip",
+        "sha256": "d06ff2f30692831c0e6bb2df8874286c7d640d4a14c135456e908e6b9ec00086",
+        "size": 1782801
       }
     },
     {
@@ -5425,6 +5426,45 @@
         "url": "dist/unimate-agency-engineering-ai-engineer-1.0.1.zip",
         "sha256": "11172cfc81f856ebed8aace5c129865339c058c0bd2f0834289f4ad620c19b68",
         "size": 5387
+      }
+    },
+    {
+      "id": "unimate.agency.engineering-ai-skill-protocol-engineer",
+      "kind": "agent",
+      "name": {
+        "vi": "AI Skill Protocol Engineer",
+        "en": "AI Skill Protocol Engineer"
+      },
+      "description": {
+        "vi": "Engineers loose prompts, SOPs, and multi-agent workflows into structured, portable, validated AI skill packages - a SKILL.md with activation rules, input/output contracts, resource dependencies, eval harnesses, and cross-host packaging",
+        "en": "Engineers loose prompts, SOPs, and multi-agent workflows into structured, portable, validated AI skill packages - a SKILL.md with activation rules, input/output contracts, resource dependencies, eval harnesses, and cross-host packaging"
+      },
+      "version": "1.0.0",
+      "author": {
+        "name": "msitarzewski",
+        "url": "https://github.com/msitarzewski/agency-agents"
+      },
+      "category": "lap-trinh",
+      "category_label": {
+        "vi": "Lập trình",
+        "en": "Development"
+      },
+      "tier": "data",
+      "verified": true,
+      "updated": "2027-01-01",
+      "homepage": "https://github.com/U-N-I-MATE/unimate-store/tree/main/packs/unimate.agency.engineering-ai-skill-protocol-engineer",
+      "source": "https://github.com/msitarzewski/agency-agents/blob/main/engineering/engineering-ai-skill-protocol-engineer.md",
+      "license": "MIT",
+      "thuoc_goi": "unimate.agency-agents",
+      "provides": {
+        "agents": [
+          "agency-engineering-ai-skill-protocol-engineer"
+        ]
+      },
+      "download": {
+        "url": "dist/unimate-agency-engineering-ai-skill-protocol-engineer-1.0.0.zip",
+        "sha256": "026c7db17151d5805e7a2839d6fff8de1603de8c2a7c6d65d6635f2476392d55",
+        "size": 9765
       }
     },
     {
@@ -9338,7 +9378,7 @@
         "vi": "Dịch Tây Ban Nha và tiếng Anh theo thời gian thực, hiểu ngữ cảnh văn hoá và phương ngữ, kèm câu giao tiếp khi đi du lịch, đúng giọng cho đời thường, công việc, lúc khẩn cấp.",
         "en": "Real-time Spanish ↔ English translation specialist with cultural context, regional dialect awareness, travel phrase guidance, and tone-appropriate communication for everyday, business, and emergency situations"
       },
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": {
         "name": "msitarzewski",
         "url": "https://github.com/msitarzewski/agency-agents"
@@ -9350,7 +9390,7 @@
       },
       "tier": "data",
       "verified": true,
-      "updated": "2026-12-28",
+      "updated": "2027-01-01",
       "homepage": "https://github.com/U-N-I-MATE/unimate-store/tree/main/packs/unimate.agency.language-translator",
       "source": "https://github.com/msitarzewski/agency-agents/blob/main/specialized/language-translator.md",
       "license": "MIT",
@@ -9361,9 +9401,9 @@
         ]
       },
       "download": {
-        "url": "dist/unimate-agency-language-translator-1.0.1.zip",
-        "sha256": "5a25f84b7eead280b42a86de0e8945e0f9c1fcd191b25ddea2106a1ab8f74a95",
-        "size": 9148
+        "url": "dist/unimate-agency-language-translator-1.0.2.zip",
+        "sha256": "a9b8d90b19e1c15d9dadddf016b17603c34cd27828801907694513a08131e00a",
+        "size": 9276
       }
     },
     {

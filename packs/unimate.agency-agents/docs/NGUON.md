@@ -16,6 +16,7 @@ Giấy phép gốc: **MIT**, nguyên văn ở `docs/LICENSE-goc*` nếu repo có
 |---|---|
 | `agency-engineering-ai-data-remediation-engineer` | `engineering/engineering-ai-data-remediation-engineer.md` |
 | `agency-engineering-ai-engineer` | `engineering/engineering-ai-engineer.md` |
+| `agency-engineering-ai-skill-protocol-engineer` | `engineering/engineering-ai-skill-protocol-engineer.md` |
 | `agency-engineering-api-platform-engineer` | `engineering/engineering-api-platform-engineer.md` |
 | `agency-engineering-ats-validator-architect` | `engineering/engineering-ats-validator-architect.md` |
 | `agency-engineering-autonomous-optimization-architect` | `engineering/engineering-autonomous-optimization-architect.md` |
