@@ -1,7 +1,7 @@
 {
   "format": "unimate-pack-index",
   "format_version": 1,
-  "updated": "2027-01-01",
+  "updated": "2027-01-02",
   "store": {
     "name": "Kho cài đặt UNI MATE",
     "url": "https://github.com/U-N-I-MATE/unimate-store"
@@ -3863,7 +3863,7 @@
         "vi": "Trọn bộ agency-agents, hơn 280 agent chuyên gia theo 18 nhóm: lập trình, thiết kế, marketing, quảng cáo, bán hàng, tài chính, bảo mật, làm game, bản đồ GIS, chuyên gia ngành. Mỗi agent có tính cách, quy trình và đầu ra rõ ràng. Muốn cài lẻ từng agent thì tìm ở tab Agent.",
         "en": "The full agency-agents set, 280+ expert agents in 18 divisions: engineering, design, marketing, paid media, sales, finance, security, game development, GIS, industry specialists. Each has a personality, process and clear deliverables. To install one at a time, see the Agents tab."
       },
-      "version": "1.0.7",
+      "version": "1.0.8",
       "author": {
         "name": "msitarzewski",
         "url": "https://github.com/msitarzewski/agency-agents"
@@ -3875,15 +3875,15 @@
       },
       "tier": "data",
       "verified": true,
-      "updated": "2027-01-01",
+      "updated": "2027-01-02",
       "homepage": "https://github.com/U-N-I-MATE/unimate-store/tree/main/packs/unimate.agency-agents",
       "source": "https://github.com/msitarzewski/agency-agents",
       "license": "MIT",
       "upstream": {
         "repo": "msitarzewski/agency-agents",
         "ref": "main",
-        "commit": "74c8bb7343a5d86dacb5498d866e97fd772104d0",
-        "synced": "2027-01-01"
+        "commit": "452ae56e973dfdcd2b17396ed206e48123446cba",
+        "synced": "2027-01-02"
       },
       "provides": {
         "agents": [
@@ -4175,9 +4175,9 @@
         ]
       },
       "download": {
-        "url": "dist/unimate-agency-agents-1.0.7.zip",
-        "sha256": "d06ff2f30692831c0e6bb2df8874286c7d640d4a14c135456e908e6b9ec00086",
-        "size": 1782801
+        "url": "dist/unimate-agency-agents-1.0.8.zip",
+        "sha256": "bf139d7122e4b9567fd1723da7849452f7e3864e437f8816362eafcf5d5e3714",
+        "size": 1783584
       }
     },
     {
@@ -10000,9 +10000,9 @@
       },
       "description": {
         "vi": "Tự tạo carousel TikTok và Instagram: đọc website bằng Playwright, tạo 6 slide viral bằng Gemini, đăng qua API chính thức hoặc nền tảng đăng đa kênh.",
-        "en": "Autonomous TikTok and Instagram carousel generation specialist. Analyzes any website URL with Playwright, generates viral 6-slide carousels via Gemini image generation, publishes to TikTok and Instagram through their official APIs or a multi-platform publishing service with auto-added music..."
+        "en": "Autonomous TikTok and Instagram carousel generation specialist. Analyzes any website URL with Playwright, generates viral 6-slide carousels (rendered from HTML or made with an image model), publishes to TikTok and Instagram through their official APIs or a multi-platform publishing service with..."
       },
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": {
         "name": "msitarzewski",
         "url": "https://github.com/msitarzewski/agency-agents"
@@ -10014,7 +10014,7 @@
       },
       "tier": "data",
       "verified": true,
-      "updated": "2026-12-28",
+      "updated": "2027-01-02",
       "homepage": "https://github.com/U-N-I-MATE/unimate-store/tree/main/packs/unimate.agency.marketing-carousel-growth-engine",
       "source": "https://github.com/msitarzewski/agency-agents/blob/main/marketing/marketing-carousel-growth-engine.md",
       "license": "MIT",
@@ -10025,9 +10025,9 @@
         ]
       },
       "download": {
-        "url": "dist/unimate-agency-marketing-carousel-growth-engine-1.0.1.zip",
-        "sha256": "9b020f7e76522e872a8f49c20aab6e93af9702cfb31f78d176f97bc00c3cbb45",
-        "size": 8334
+        "url": "dist/unimate-agency-marketing-carousel-growth-engine-1.0.2.zip",
+        "sha256": "3d4f07e27a5a875decf2eabcf2df28ca8b99e920019ce2209c9b6742bc7301e5",
+        "size": 9132
       }
     },
     {
