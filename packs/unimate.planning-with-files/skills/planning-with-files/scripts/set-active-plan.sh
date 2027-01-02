@@ -6,6 +6,8 @@
 #        set-active-plan.sh --archive <id> [--yes] | --restore <id> [--yes]
 # Operates on the current project; listing never binds a host or injects data.
 # Archive and restore preview without --yes, never copy, and never delete.
+# Applied moves exit 2 when an interrupted rename, verification or pointer
+# cleanup needs inspection. Do not retry those moves blindly.
 set -eu
 PLAN_ROOT="${PWD}/.planning"
 ACTIVE_FILE="${PLAN_ROOT}/.active_plan"
@@ -94,25 +96,33 @@ trusted_python() {
 
 # Portable path canonicalizer. realpath first (Linux, modern coreutils),
 # then readlink -f (older GNU), then an explicitly trusted Python interpreter.
-# Prints the canonical absolute path on success; prints nothing and returns 1
-# on a full miss so containment fails closed. No Python spawn on the happy
+# Sets CANON_OUT to the canonical absolute path on success; returns 1 on a
+# full miss so containment fails closed. No Python spawn on the happy
 # path: realpath/readlink cover Linux, WSL, Git-Bash, and modern macOS.
-canonicalize() {
+# Setting a variable instead of printing keeps hot callers out of a subshell,
+# which costs a process on Windows.
+canonicalize_into() {
     target="$1"
+    CANON_OUT=""
     if command -v realpath >/dev/null 2>&1; then
         out="$(realpath "${target}" 2>/dev/null)" && [ -n "${out}" ] && {
-            printf "%s\n" "${out}"; return 0; }
+            CANON_OUT="${out}"; return 0; }
     fi
     if command -v readlink >/dev/null 2>&1; then
         out="$(readlink -f "${target}" 2>/dev/null)" && [ -n "${out}" ] && {
-            printf "%s\n" "${out}"; return 0; }
+            CANON_OUT="${out}"; return 0; }
     fi
     _canonical_python="$(trusted_python)" || _canonical_python=""
     if [ -n "${_canonical_python}" ]; then
         out="$("${_canonical_python}" -I -c "import os,sys;print(os.path.realpath(sys.argv[1]))" "${target}" 2>/dev/null)" \
-            && [ -n "${out}" ] && { printf "%s\n" "${out}"; return 0; }
+            && [ -n "${out}" ] && { CANON_OUT="${out}"; return 0; }
     fi
     return 1
+}
+
+canonicalize() {
+    canonicalize_into "$1" || return 1
+    printf "%s\n" "${CANON_OUT}"
 }
 
 # Containment guard (security A1.3): a resolved plan dir must canonicalize to a
@@ -141,7 +151,7 @@ ROOT_REAL_SET=0
 is_within_root() {
     candidate="$1"
     if [ "${ROOT_REAL_SET}" = "0" ]; then
-        ROOT_REAL="$(canonicalize "${PWF_ROOT_PIN:-.}")" || ROOT_REAL=""
+        if canonicalize_into "${PWF_ROOT_PIN:-.}"; then ROOT_REAL="${CANON_OUT}"; else ROOT_REAL=""; fi
         norm_slashes "${ROOT_REAL}"
         ROOT_REAL="${NORM_OUT}"
         ROOT_REAL_SET=1
@@ -164,7 +174,7 @@ is_within_root() {
             *) check_target="${candidate}" ;;
         esac
     fi
-    cand_real="$(canonicalize "${check_target}")" || cand_real=""
+    if canonicalize_into "${check_target}"; then cand_real="${CANON_OUT}"; else cand_real=""; fi
     norm_slashes "${cand_real}"
     cand_real="${NORM_OUT}"
     if [ -z "${ROOT_REAL}" ] || [ -z "${cand_real}" ]; then
@@ -182,33 +192,118 @@ is_within_root() {
 # over an inline heading marker. Fenced examples and unrelated sections are
 # not phases. Keep this parser aligned with the PowerShell helper.
 phase_status() {
-    awk -v output="${2:-text}" '
+    # Match the UTF-8 BOM as bytes in both human and JSON listings.
+    LC_ALL=C awk -v output="${2:-text}" '
+        # Mask inline HTML comments while preserving offsets for the phase writer.
+        function visible_text(line,    result, pos, rest, close_at, hidden, ticks, code, take, slash) {
+            if (!html_comment && !index(line, "<!--")) return line
+            pos = 1
+            while (pos <= length(line)) {
+                rest = substr(line, pos)
+                if (html_comment || (!code && substr(rest, 1, 4) == "<!--")) {
+                    close_at = index(rest, "-->")
+                    hidden = close_at ? substr(rest, 1, close_at + 2) : rest
+                    html_comment = !close_at
+                    gsub(/./, " ", hidden)
+                    result = result hidden; pos += length(hidden)
+                } else if (!code && substr(rest, 1, 1) == sprintf("%c", 92)) {
+                    result = result substr(rest, 1, 2); pos += 2
+                } else if (match(rest, /^`+/)) {
+                    ticks = substr(rest, 1, RLENGTH)
+                    if (code == length(ticks)) code = 0
+                    else if (!code && substr(rest, length(ticks) + 1) ~ ("(^|[^`])" ticks "([^`]|$)")) code = length(ticks)
+                    result = result ticks; pos += length(ticks)
+                } else {
+                    # Copy ordinary text in one pass, even for long plan lines.
+                    take = match(rest, /^[^<`]+/) ? RLENGTH : 1
+                    slash = index(substr(rest, 1, take), sprintf("%c", 92))
+                    if (slash) take = slash == 1 ? 1 : slash - 1
+                    result = result substr(rest, 1, take); pos += take
+                }
+            }
+            return result
+        }
+        function scan_plan_line(line) {
+            visible_line = line
+            if (html_comment) {
+                visible_line = visible_text(line)
+                return skip_example(visible_line)
+            }
+            if (skip_example(line)) return 1
+            visible_line = visible_text(line)
+            return visible_line ~ /^[ \t]*$/
+        }
+        # List content columns distinguish nested tasks and fences from indented code.
+        function columns(whitespace, column,    i) {
+            for (i = 1; i <= length(whitespace); i++)
+                column += (substr(whitespace, i, 1) == "\t" ? 4 - column % 4 : 1)
+            return column
+        }
+        function skip_example(line,    indent, body, base, marker, padding, start, run, tail) {
+            open_task = 0
+            match(line, /^[ \t]*/)
+            indent = columns(substr(line, 1, RLENGTH), 0)
+            body = substr(line, RLENGTH + 1)
+            if (body == "") return 1
+            if (fence != "" && indent >= fence_base) {
+                if (indent <= fence_base + 3 && substr(body, 1, 1) == fence) {
+                    for (run = 0; substr(body, run + 1, 1) == fence; run++) {}
+                    if (run >= fence_length && substr(body, run + 1) ~ /^[ \t]*$/) fence = ""
+                }
+                return 1
+            }
+            fence = ""
+            while (depth && list_column[depth] > indent) depth--
+            base = depth ? list_column[depth] : 0
+            if (indent > base + 3 || body ~ /^>/) return 1
+            while (match(body, /^([-*+]|[0-9]+[.)])([ \t]+|$)/)) {
+                marker = substr(body, 1, RLENGTH)
+                sub(/[ \t].*$/, "", marker)
+                if (length(marker) > 10) break
+                body = substr(body, length(marker) + 1)
+                match(body, /^[ \t]*/)
+                padding = substr(body, 1, RLENGTH)
+                body = substr(body, RLENGTH + 1)
+                start = indent + length(marker)
+                base = columns(padding, start)
+                if (body == "" || base > start + 4) base = start + 1
+                list_column[++depth] = base
+                # Extra padding beyond four columns introduces indented code.
+                if (columns(padding, start) > base + 3) return 1
+                open_task = (body ~ /^\[ \]([ \t]|$)/)
+                indent = base
+            }
+            if (body ~ /^>/) return 1
+            if (body ~ /^(```|~~~)/) {
+                marker = substr(body, 1, 1)
+                for (run = 0; substr(body, run + 1, 1) == marker; run++) {}
+                tail = substr(body, run + 1)
+                if (marker == "~" || !index(tail, "`")) {
+                    fence = marker; fence_length = run; fence_base = base
+                    return 1
+                }
+            }
+            return 0
+        }
         function finish() {
             if (phase) {
                 status = primary != "" ? primary : inline_status
+                if (status == "complete" && has_open_task) status = "in_progress"
                 if (primary_count > 1) malformed = 1
                 if (status == "complete") complete++
                 else if (status == "in_progress") in_progress++
                 else if (status == "pending") pending++
             }
-            phase = 0; primary = ""; inline_status = ""; primary_count = 0
+            phase = 0; primary = ""; inline_status = ""; primary_count = 0; has_open_task = 0
         }
         {
             line = $0
-            if (NR == 1 && output == "json") sub(/^\357\273\277/, "", line)
+            if (NR == 1) sub(/^\357\273\277/, "", line)
             sub(/\r$/, "", line)
-            trimmed = line
-            sub(/^ */, "", trimmed)
-            if (line ~ /^ ? ? ?```/ || line ~ /^ ? ? ?~~~/) {
-                marker = substr(trimmed, 1, 1)
-                run = 0
-                while (substr(trimmed, run + 1, 1) == marker) run++
-                if (fence == "") { fence = marker; fence_length = run }
-                else if (marker == fence && run >= fence_length && substr(trimmed, run + 1) ~ /^[ \t]*$/) fence = ""
-                next
-            }
-            if (fence != "") next
-            if (line ~ /^ ? ? ?###[ \t]+(Phase|Fase|المرحلة|阶段|階段)[ \t]+[0-9]+([^0-9A-Za-z_]|$)/) {
+            if (scan_plan_line(line)) next
+            line = visible_line
+            if (phase && open_task) has_open_task = 1
+            if (line ~ /^ ? ? ?###[ \t]+(Phase|Fase|المرحلة|阶段|階段)[ \t]+[0-9]+[A-Za-z]?([^0-9A-Za-z_]|$)/) {
                 finish(); phase = 1; total++
                 if (match(line, /\[(complete|in_progress|pending)\]/))
                     inline_status = substr(line, RSTART + 1, RLENGTH - 2)
@@ -284,16 +379,11 @@ list_plans() {
     _found=0
     printf '%s\n' 'Available plans:'
     for _dir in "${PLAN_ROOT}"/*; do
-        [ -d "${_dir}" ] || continue
-        # A linked plan directory is never a plan (#270): no resolver selects
-        # it, so listing it would advertise a PLAN_ID every route refuses.
-        [ -L "${_dir}" ] && continue
         _id="${_dir##*/}"
-        slug_is_valid "${_id}" || continue
-        is_within_root "${_dir}" || continue
+        # The readability probe itself opens the file. Validate both paths first.
+        slug_is_valid "${_id}" && is_real_plan_dir "${_dir}" || continue
         _plan_file="${_dir}/task_plan.md"
-        [ -f "${_plan_file}" ] && can_open "${_plan_file}" || continue
-        is_within_root "${_plan_file}" || continue
+        can_open "${_plan_file}" || continue
         _status="$(phase_status "${_plan_file}")" || continue
         _marker=''
         if [ "${_id}" = "${_active}" ]; then _marker=' [active]'; fi
@@ -318,10 +408,13 @@ fail() { printf '%s\n' "Error: $1" >&2; exit 1; }
 
 is_real_dir() { [ -d "$1" ] && [ ! -L "$1" ] && is_within_root "$1"; }
 
-# A plan that may move: a real contained directory with a regular task_plan.md.
-is_real_plan_dir() { is_real_dir "$1" && [ -f "$1/task_plan.md" ] && [ ! -L "$1/task_plan.md" ]; }
+# Listing and moving require a contained directory and a regular, contained file.
+is_real_plan_dir() {
+    is_real_dir "$1" && [ ! -L "$1/task_plan.md" ] && [ -f "$1/task_plan.md" ] &&
+        is_within_root "$1/task_plan.md"
+}
 
-device_of() { stat -c %d "$1" 2>/dev/null || stat -f %d "$1" 2>/dev/null; }
+directory_id() { stat -c '%d:%i' "$1" 2>/dev/null || stat -f '%d:%i' "$1" 2>/dev/null; }
 
 # A plan ID must match its directory entry exactly. A case-insensitive
 # filesystem finds alpha for ALPHA and Win32 drops a trailing dot, which
@@ -337,14 +430,36 @@ has_exact_entry() {
 # same string: the resolver would select alpha for ALPHA or alpha. there.
 names_source() { slug_is_valid "$1" && [ "${PLAN_ROOT}/$1" -ef "$2" ]; }
 
-# The pointer read the way the resolver reads it: BOM stripped, all
-# whitespace removed, then a valid slug that names the source directory.
-pointer_names_source() {
+# The pointer read the way the resolver reads it: BOM stripped and
+# whitespace removed. Keep the spelling that named the source before moving.
+pointer_slug() {
     ! pointer_is_unsafe && [ -f "${ACTIVE_FILE}" ] && can_open "${ACTIVE_FILE}" || return 1
-    _pn_id="$(tr -d '[:space:]' < "${ACTIVE_FILE}")"
+    _pn_id="$(tr -d '[:space:]' < "${ACTIVE_FILE}")" || return 1
     _pn_bom="$(printf '\357\273\277')"
     case "${_pn_id}" in "${_pn_bom}"*) _pn_id="${_pn_id#"${_pn_bom}"}" ;; esac
-    names_source "${_pn_id}" "$1"
+    printf '%s' "${_pn_id}"
+}
+
+# Serialize cooperating moves and pointer updates, including named init.
+# Never reclaim a lock solely because a writer appears to have stopped.
+release_pointer_lock() {
+    if [ -f "$pointer_lock" ] && [ ! -L "$pointer_lock" ] &&
+        IFS= read -r _lock_owner < "$pointer_lock" && [ "$_lock_owner" = "selector-$$" ]; then
+        rm -f -- "$pointer_lock" || printf 'Warning: inspect %s\n' "$pointer_lock" >&2
+    fi
+}
+
+lock_pointer() {
+    pointer_lock="$PLAN_ROOT/.active_plan.lock"
+    _attempts=0
+    until [ ! -e "$pointer_lock" ] && [ ! -L "$pointer_lock" ] &&
+        (umask 077; set -C; printf '%s\n' "selector-$$" > "$pointer_lock") 2>/dev/null; do
+        _attempts=$((_attempts + 1))
+        [ "$_attempts" -lt 40 ] || fail 'Cannot claim .planning/.active_plan.lock. Check for an active writer before recovering a stale lock.'
+        sleep 0.05
+    done
+    trap release_pointer_lock EXIT
+    trap 'exit 1' HUP INT TERM
 }
 
 # Archived plans with the listing filters, counted with builtins only.
@@ -388,13 +503,49 @@ list_archived() {
     fi
 }
 
-# Every check runs before anything is touched; a failure changes nothing.
+# Only clear the same safe selection that named the source before the move.
+reconcile_move_pointer() {
+    if [ "$_mp_names_pointer" = 1 ] && [ "$_mp_pointer_state" = unchanged ]; then
+        if ! _mp_current="$(pointer_slug)"; then
+            _mp_pointer_state='could not verify'
+            _mp_issue="${_mp_issue:-inspection required}"
+        elif [ "$_mp_current" = "$_mp_pointer" ]; then
+            if rm -f -- "$ACTIVE_FILE"; then _mp_pointer_state='cleared'
+            else
+                _mp_pointer_state='could not clear'
+                _mp_issue="${_mp_issue:-inspection required}"
+            fi
+        else
+            _mp_pointer_state='new selection kept'
+        fi
+    fi
+}
+
+# A signal may arrive before mv returns its status. Reconcile only an
+# observed rename. The EXIT trap still releases the writer's claim.
+interrupted_move() {
+    trap '' HUP INT TERM
+    _mp_outcome='rename outcome unconfirmed'
+    if [ ! -e "$_mp_src" ] && [ ! -L "$_mp_src" ] && is_real_dir "$_mp_dest" &&
+        [ "$(directory_id "$_mp_dest" || :)" = "$_mp_identity" ]; then
+        _mp_outcome='rename observed at destination'
+        reconcile_move_pointer
+    else
+        _mp_pointer_state='not verified'
+    fi
+    printf 'Move interrupted: %s, %s. .active_plan: %s. Inspect both paths before retrying.\n  from: %s\n  to:   %s\n' \
+        "$_mp_op" "$_mp_outcome" "$_mp_pointer_state" "$_mp_src" "$_mp_dest" >&2 || :
+    exit 2
+}
+
+# Check the source, destination and pins under the writer lock for applied moves.
 # $1 archive|restore, $2 plan id, $3 1 to apply (otherwise preview).
 move_plan() {
     _mp_op="$1"; _mp_id="$2"; _mp_apply="$3"
     slug_is_valid "${_mp_id}" || fail 'invalid plan ID. Use a named directory under .planning.'
     [ -d "${PLAN_ROOT}" ] || fail "planning directory not found: ${PLAN_ROOT}"
     is_real_dir "${PLAN_ROOT}" || fail 'planning directory is outside the project, is a link, or cannot be verified.'
+    if [ "$_mp_apply" = 1 ]; then lock_pointer; fi
     if [ "${_mp_op}" = archive ]; then
         _mp_src="${PLAN_ROOT}/${_mp_id}"; _mp_parent="${ARCHIVE_ROOT}"
         is_real_plan_dir "${_mp_src}" && has_exact_entry "${PLAN_ROOT}" "${_mp_id}" ||
@@ -416,13 +567,13 @@ move_plan() {
     fi
     # One rename only: never a copy across filesystems, never a partial tree.
     _mp_dev_parent="${_mp_parent}"; [ -d "${_mp_parent}" ] || _mp_dev_parent="${PLAN_ROOT}"
-    _mp_dev_src="$(device_of "${_mp_src}")" || _mp_dev_src=''
-    _mp_dev_dest="$(device_of "${_mp_dev_parent}")" || _mp_dev_dest=''
-    [ -n "${_mp_dev_src}" ] && [ "${_mp_dev_src}" = "${_mp_dev_dest}" ] ||
+    _mp_identity="$(directory_id "$_mp_src")" || _mp_identity=''
+    _mp_parent_identity="$(directory_id "$_mp_dev_parent")" || _mp_parent_identity=''
+    [ -n "$_mp_identity" ] && [ "${_mp_identity%%:*}" = "${_mp_parent_identity%%:*}" ] ||
         fail "${_mp_src} and ${_mp_dev_parent} are not on the same filesystem; a plan is only renamed, never copied."
-    # Decided before the move: afterwards the source no longer exists.
+    # Resolve aliases before the move and re-read the pointer afterwards.
     _mp_names_pointer=0
-    if [ "${_mp_op}" = archive ] && pointer_names_source "${_mp_src}"; then
+    if [ "${_mp_op}" = archive ] && _mp_pointer="$(pointer_slug)" && names_source "$_mp_pointer" "${_mp_src}"; then
         _mp_names_pointer=1
     fi
     if [ "${_mp_apply}" != 1 ]; then
@@ -442,32 +593,46 @@ move_plan() {
         printf '%s\n' 'Run again with --yes to apply.'
         return 0
     fi
-    _mp_made_archive=0
+    _mp_made_archive=''
     if [ "${_mp_op}" = archive ] && [ ! -d "${ARCHIVE_ROOT}" ]; then
         mkdir -- "${ARCHIVE_ROOT}" 2>/dev/null || fail "could not create ${ARCHIVE_ROOT}"
-        _mp_made_archive=1
         is_real_dir "${ARCHIVE_ROOT}" || fail "archive directory cannot be verified after creation: ${ARCHIVE_ROOT}"
+        _mp_made_archive="$(directory_id "$ARCHIVE_ROOT")" || fail "cannot identify new archive directory"
     fi
-    if ! mv -- "${_mp_src}" "${_mp_dest}"; then
-        # A failed call leaves no .archive it created: rmdir removes only an
-        # empty directory, so anything with content is never touched.
-        [ "${_mp_made_archive}" -eq 0 ] || rmdir -- "${ARCHIVE_ROOT}" 2>/dev/null || :
+    # Name the parent explicitly. A concurrent destination will not turn
+    # into another parent, and -n will not replace it even if it is empty.
+    # A skipped mv -n may exit 0. Check the original directory identity.
+    _mp_issue='' _mp_pointer_state='unchanged' _mp_result=0
+    trap interrupted_move HUP INT TERM
+    mv -n -- "$_mp_src" "$_mp_parent/" || _mp_result=$?
+    if [ "$_mp_result" -ge 128 ]; then interrupted_move; fi
+    if [ "$_mp_result" -ne 0 ] ||
+        [ "$(directory_id "$_mp_src" || :)" = "$_mp_identity" ]; then
+        # Leave a replaced or nonempty archive alone.
+        if [ -n "$_mp_made_archive" ] && [ "$(directory_id "$ARCHIVE_ROOT" || :)" = "$_mp_made_archive" ]; then
+            rmdir -- "$ARCHIVE_ROOT" 2>/dev/null || :
+        fi
         fail "could not move ${_mp_src} to ${_mp_dest}"
     fi
-    if [ -e "${_mp_src}" ] || [ ! -f "${_mp_dest}/task_plan.md" ]; then
-        # mv descends into a directory another process created meanwhile.
-        [ ! -f "${_mp_dest}/${_mp_id}/task_plan.md" ] ||
-            fail "${_mp_dest} appeared concurrently and the plan now sits at ${_mp_dest}/${_mp_id}; move it by hand."
-        fail "move did not complete as expected; inspect ${_mp_src} and ${_mp_dest}."
+    # The rename committed. Do not undo it or report an ordinary refusal.
+    if [ -e "$_mp_src" ] || [ -L "$_mp_src" ]; then
+        _mp_issue='the source still exists'
+    else
+        if ! is_real_plan_dir "$_mp_dest" ||
+            [ "$(directory_id "$_mp_dest" || :)" != "$_mp_identity" ]; then
+            _mp_issue='could not verify the destination'
+        fi
+        reconcile_move_pointer
+    fi
+    if [ -n "$_mp_issue" ]; then
+        printf 'Partial success: %s rename succeeded, but %s. .active_plan: %s. Inspect both paths before retrying.\n  from: %s\n  to:   %s\n' \
+            "$_mp_op" "$_mp_issue" "$_mp_pointer_state" "$_mp_src" "$_mp_dest" >&2
+        exit 2
     fi
     if [ "${_mp_op}" = archive ]; then
         printf '%s\n' "Archived plan: ${_mp_id}" "  to: ${_mp_dest}"
-        if [ "${_mp_names_pointer}" -eq 1 ]; then
-            if rm -f -- "${ACTIVE_FILE}"; then
-                printf '%s\n' '  Cleared the shared default (.active_plan), which named this plan.'
-            else
-                printf '%s\n' "Warning: could not remove ${ACTIVE_FILE}; it still names the archived plan." >&2
-            fi
+        if [ "$_mp_pointer_state" = cleared ]; then
+            printf '%s\n' '  Cleared the shared default (.active_plan), which named this plan.'
         fi
         printf '%s\n' "Restore with: set-active-plan.sh --restore ${_mp_id}"
     else
@@ -485,62 +650,93 @@ can_open() { { true < "$1"; } 2>/dev/null; }
 
 # JSON is an explicit read-only listing mode. Keep all of its work outside the
 # existing text/selection paths, including interpreter and resolver discovery.
+# The helpers below set a variable instead of printing, so a candidate costs
+# no subshell of its own: each one is a process on Git Bash (#356).
+json_quote() {
+    case "$1" in
+        *[\"\\[:cntrl:]]*)
+            JSON_QUOTED=$(printf '%s' "$1" | LC_ALL=C awk '
+                BEGIN { printf "\""; for (i=1; i<32; i++) escape[sprintf("%c",i)] = sprintf("\\u%04x",i) }
+                { if (NR>1) printf "\\n"; for (i=1; i<=length($0); i++) {
+                    c=substr($0,i,1)
+                    if (c=="\\") printf "\\\\"
+                    else if (c=="\"") printf "\\\""
+                    else if (c in escape) printf "%s",escape[c]
+                    else printf "%s",c
+                }} END { printf "\"" }
+            ') ;;
+        *) JSON_QUOTED="\"$1\"" ;;
+    esac
+}
+
 json_string() {
-    printf '%s' "$1" | LC_ALL=C awk '
-        BEGIN { printf "\""; for (i=1; i<32; i++) escape[sprintf("%c",i)] = sprintf("\\u%04x",i) }
-        { if (NR>1) printf "\\n"; for (i=1; i<=length($0); i++) {
-            c=substr($0,i,1)
-            if (c=="\\") printf "\\\\"
-            else if (c=="\"") printf "\\\""
-            else if (c in escape) printf "%s",escape[c]
-            else printf "%s",c
-        }} END { printf "\"" }
-    '
+    json_quote "$1"
+    printf '%s' "$JSON_QUOTED"
+}
+
+# One stat call for modification time and size. The flavor that worked first
+# is kept, so BSD stat does not pay for a failed GNU attempt on every file.
+file_stat() {
+    _fs_out=''
+    if [ "${STAT_FLAVOR:-gnu}" = gnu ]; then
+        _fs_out=$(stat -c '%Y %s' "$1" 2>/dev/null) && STAT_FLAVOR=gnu || _fs_out=''
+    fi
+    if [ -z "$_fs_out" ] && [ "${STAT_FLAVOR:-bsd}" = bsd ]; then
+        _fs_out=$(stat -f '%m %z' "$1" 2>/dev/null) && STAT_FLAVOR=bsd || _fs_out=''
+    fi
+    FILE_MTIME=${_fs_out%% *}; FILE_BYTES=${_fs_out#* }
+    [ -n "$_fs_out" ] || FILE_BYTES=''
 }
 
 file_metadata() {
-    _jf_path="$1"; _jf_display="$2"; _jf_state=missing; _jf_mtime=null
+    _jf_path="$1"; _jf_display="$2"; _jf_state=missing; _jf_mtime=null; _jf_bytes=''
     if [ -L "$_jf_path" ]; then _jf_state=excluded
     elif [ -e "$_jf_path" ]; then
         if [ ! -f "$_jf_path" ] || ! is_within_root "$_jf_path"; then _jf_state=excluded
         elif ! can_open "$_jf_path"; then _jf_state=unreadable
         else
             _jf_state=readable
-            _jf_mtime=$(stat -c %Y "$_jf_path" 2>/dev/null || stat -f %m "$_jf_path" 2>/dev/null) || _jf_mtime=null
+            file_stat "$_jf_path"; _jf_mtime=$FILE_MTIME; _jf_bytes=$FILE_BYTES
             case "$_jf_mtime" in ''|*[!0-9]*) _jf_mtime=null ;; esac
         fi
     fi
-    printf '{"path":%s,"status":"%s","modified_at":%s}' "$(json_string "$_jf_display")" "$_jf_state" "$_jf_mtime"
+    json_quote "$_jf_display"
+    FILE_META="{\"path\":${JSON_QUOTED},\"status\":\"${_jf_state}\",\"modified_at\":${_jf_mtime}}"
 }
 
 JSON_PHASES_UNAVAILABLE='{"status":"unavailable","total":0,"complete":0,"in_progress":0,"pending":0}'
+# $2 is the size already read for this file, if any.
 json_phases() {
-    _jp_file="$1"
+    _jp_file="$1"; JSON_PHASES=$JSON_PHASES_UNAVAILABLE
     if [ -L "$_jp_file" ] || [ ! -f "$_jp_file" ] || ! can_open "$_jp_file" || ! is_within_root "$_jp_file"; then
-        printf '%s' "$JSON_PHASES_UNAVAILABLE"; return
+        return
     fi
-    _jp_bytes=$(stat -c %s "$_jp_file" 2>/dev/null || stat -f %z "$_jp_file" 2>/dev/null) || _jp_bytes=''
+    _jp_bytes=${2:-}
+    if [ -z "$_jp_bytes" ]; then file_stat "$_jp_file"; _jp_bytes=$FILE_BYTES; fi
     case "$_jp_bytes" in ''|*[!0-9]*) _jp_bytes=262145 ;; esac
     if [ "$_jp_bytes" -gt 262144 ]; then
-        printf '{"status":"too_large","total":0,"complete":0,"in_progress":0,"pending":0}'; return
+        JSON_PHASES='{"status":"too_large","total":0,"complete":0,"in_progress":0,"pending":0}'; return
     fi
     # The file can still lock or vanish between the open test and the parse;
     # a failed or empty parse must not leave a hole in the document.
     _jp_out=$(phase_status "$_jp_file" json 2>/dev/null) || _jp_out=''
-    case "$_jp_out" in '{"status":"'*'}') printf '%s' "$_jp_out" ;; *) printf '%s' "$JSON_PHASES_UNAVAILABLE" ;; esac
+    case "$_jp_out" in '{"status":"'*'}') JSON_PHASES=$_jp_out ;; esac
 }
 
 json_candidate() {
     _jc_dir="$1"; _jc_display="$2"; _jc_id="$3"; _jc_kind="$4"
-    if [ "$_jc_kind" = root ]; then _jc_id_json=null; else _jc_id_json=$(json_string "$_jc_id"); fi
-    printf '{"kind":"%s","plan_id":%s,"ownership":"unknown","files":{' "$_jc_kind" "$_jc_id_json"
-    _jc_comma=''
+    if [ "$_jc_kind" = root ]; then _jc_id_json=null; else json_quote "$_jc_id"; _jc_id_json=$JSON_QUOTED; fi
+    JSON_CANDIDATE="{\"kind\":\"${_jc_kind}\",\"plan_id\":${_jc_id_json},\"ownership\":\"unknown\",\"files\":{"
+    _jc_comma=''; _jc_plan_bytes=''
     for _jc_pair in task_plan:task_plan.md findings:findings.md progress:progress.md; do
         _jc_key=${_jc_pair%%:*}; _jc_name=${_jc_pair#*:}
-        printf '%s"%s":%s' "$_jc_comma" "$_jc_key" "$(file_metadata "$_jc_dir/$_jc_name" "$_jc_display/$_jc_name")"
+        file_metadata "$_jc_dir/$_jc_name" "$_jc_display/$_jc_name"
+        [ "$_jc_key" != task_plan ] || _jc_plan_bytes=$_jf_bytes
+        JSON_CANDIDATE="${JSON_CANDIDATE}${_jc_comma}\"${_jc_key}\":${FILE_META}"
         _jc_comma=,
     done
-    printf '},"phases":%s}' "$(json_phases "$_jc_dir/task_plan.md")"
+    json_phases "$_jc_dir/task_plan.md" "$_jc_plan_bytes"
+    JSON_CANDIDATE="${JSON_CANDIDATE}},\"phases\":${JSON_PHASES}}"
 }
 
 json_selection() {
@@ -584,8 +780,9 @@ json_selection() {
 json_add_candidate() {
     if [ "$JSON_INDEX" -lt "$JSON_OFFSET" ]; then JSON_INDEX=$((JSON_INDEX + 1)); return 0; fi
     if [ "$JSON_RETURNED" -ge "$JSON_LIMIT" ]; then JSON_TRUNCATED=true; JSON_NEXT=$JSON_INDEX; return 1; fi
-    _ja_row=$(json_candidate "$1" "$2" "$3" "$4")
-    _ja_size=$(printf '%s' "$_ja_row" | LC_ALL=C wc -c)
+    json_candidate "$1" "$2" "$3" "$4"; _ja_row=$JSON_CANDIDATE
+    # list_plans_json runs under LC_ALL=C, so the length is in bytes.
+    _ja_size=${#_ja_row}
     if [ $((JSON_USED + _ja_size + 1)) -gt "$JSON_BUDGET" ]; then
         JSON_TRUNCATED=true; JSON_NEXT=$JSON_INDEX
         if [ "$JSON_RETURNED" -eq 0 ]; then
@@ -623,7 +820,9 @@ list_plans_json() {
         fi
     fi
     _jl_header="{\"schema_version\":1,\"scope\":{\"project_root\":$(json_string "$JSON_PROJECT"),\"source\":\"cwd\"},\"shared_default\":{\"plan_id\":${_jl_pointer},\"status\":\"${_jl_pointer_state}\"},\"selection\":$(json_selection),\"host_session\":null,\"archived_count\":$(archived_count),\"candidates\":["
-    _jl_header_size=$(printf '%s' "$_jl_header" | LC_ALL=C wc -c)
+    # LC_ALL=C measures bytes here just as it does for each candidate row.
+    # A printf | wc pipeline also interleaves its two shell trace records.
+    _jl_header_size=${#_jl_header}
     JSON_BUDGET=$((16383 - _jl_header_size - 512))
     JSON_ROWS=''; JSON_COMMA=''; JSON_INDEX=0; JSON_RETURNED=0; JSON_USED=0; JSON_SKIPPED=0; JSON_NEXT=null; JSON_TRUNCATED=false
     if [ "$JSON_BUDGET" -lt 0 ]; then printf '{"schema_version":1,"error":"project_path_exceeds_output_limit"}\n'; return 1; fi
@@ -733,6 +932,8 @@ if ! is_within_root "${PLAN_ROOT}" || ! is_within_root "${PLAN_DIR}"; then
     printf '%s\n' 'Error: plan directory is outside the project or cannot be verified.' >&2
     exit 1
 fi
+lock_pointer
+is_real_dir "$PLAN_DIR" || fail 'plan directory changed during selection.'
 if pointer_is_unsafe; then
     printf '%s\n' 'Error: active plan pointer is not a safe file inside the project.' >&2
     exit 1
@@ -743,7 +944,7 @@ temp_file="$(mktemp "${PLAN_ROOT}/.active_plan.XXXXXX")" || {
     printf '%s\n' 'Error: could not create the active plan pointer.' >&2
     exit 1
 }
-trap 'rm -f "${temp_file}"' EXIT
+trap 'rm -f "${temp_file}"; release_pointer_lock' EXIT
 trap 'exit 1' HUP INT TERM
 printf '%s\n' "${PLAN_ID}" > "${temp_file}"
 # mktemp creates the file 0600; the shared pointer must stay readable by
@@ -754,6 +955,6 @@ if ! mv -f "${temp_file}" "${ACTIVE_FILE}"; then
     printf '%s\n' 'Error: could not replace the active plan pointer.' >&2
     exit 1
 fi
-trap - EXIT HUP INT TERM
+trap release_pointer_lock EXIT
 printf '%s\n' "Active plan set to: ${PLAN_ID}" "Path: ${PLAN_DIR}" '' \
     'To pin this terminal session only:' "  export PLAN_ID=${PLAN_ID}"
